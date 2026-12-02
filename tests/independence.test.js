@@ -1,0 +1,21 @@
+import {describe,it,expect} from 'vitest';
+import {EXAMPLES,analyzeJointDistribution} from '../src/math/independence.js';
+const analyze=name=>analyzeJointDistribution(EXAMPLES[name].outcomes);
+describe('Independence, covariance and correlation',()=>{
+  it('independent example factorizes',()=>expect(analyze('independent').independent).toBe(true));
+  it('independent example has zero covariance',()=>expect(analyze('independent').covariance).toBeCloseTo(0));
+  it('independent example has zero Pearson r',()=>expect(analyze('independent').correlation).toBeCloseTo(0));
+  it('independent example has E[XY] = E[X]E[Y]',()=>{const d=analyze('independent');expect(d.exy).toBeCloseTo(d.ex*d.ey);});
+  it('nonlinear example has zero covariance',()=>expect(analyze('uncorrelated').covariance).toBeCloseTo(0));
+  it('nonlinear example has zero correlation',()=>expect(analyze('uncorrelated').correlation).toBeCloseTo(0));
+  it('nonlinear example is not independent',()=>expect(analyze('uncorrelated').independent).toBe(false));
+  it('nonlinear example has positive variances',()=>{const d=analyze('uncorrelated');expect(d.varianceX).toBeCloseTo(2/3);expect(d.varianceY).toBeCloseTo(2/9);});
+  it('nonlinear example includes missing combinations in factorization check',()=>{const d=analyze('uncorrelated');expect(d.cells).toHaveLength(6);expect(d.cells.find(c=>c.x===0&&c.y===1).p).toBe(0);});
+  it('perfect dependence gives r = 1',()=>expect(analyze('correlated').correlation).toBeCloseTo(1));
+  it('perfect dependence is not independent',()=>expect(analyze('correlated').independent).toBe(false));
+  it('merges duplicate outcomes',()=>{const d=analyzeJointDistribution([[0,0,.2],[0,0,.3],[1,1,.5]]);expect(d.rows).toHaveLength(2);expect(d.rows[0].p).toBeCloseTo(.5);});
+  it('rejects probabilities that do not sum to one',()=>expect(()=>analyzeJointDistribution([[0,0,.4]])).toThrow(RangeError));
+  it('rejects negative probabilities',()=>expect(()=>analyzeJointDistribution([[0,0,1.1],[1,1,-.1]])).toThrow(RangeError));
+  it('rejects invalid coordinates',()=>expect(()=>analyzeJointDistribution([[NaN,0,1]])).toThrow(RangeError));
+  it('constant variable has undefined Pearson r',()=>{const d=analyzeJointDistribution([[1,0,.5],[1,1,.5]]);expect(d.correlation).toBeNull();expect(d.independent).toBe(true);});
+});
